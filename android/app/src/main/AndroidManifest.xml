@@ -1,0 +1,61 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Permissions required for the app to function -->
+    <uses-permission android:name="android.permission.RECEIVE_SMS"/>    <!-- To listen for incoming SMS -->
+    <uses-permission android:name="android.permission.READ_SMS"/>      <!-- To read SMS from inbox/sent -->
+    <uses-permission android:name="android.permission.SEND_SMS"/>       <!-- To send SMS messages -->
+    <uses-permission android:name="android.permission.READ_PHONE_STATE"/> <!-- NEW: For telephony info like SIM state -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/> <!-- NEW: For starting service on boot -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/> <!-- To run service in foreground -->
+    <uses-permission android:name="android.permission.WAKE_LOCK"/> <!-- NEW: To keep device awake for background tasks -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS"/> <!-- To prompt user to disable battery optimization -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/> <!-- For Android 13+ to show notifications for foreground service -->
+    <uses-permission android:name="android.permission.READ_CONTACTS"/> <!-- For contacts access in ForwardListScreen -->
+    <uses-permission android:name="android.permission.WRITE_CONTACTS"/> <!-- NEW: If you ever write contacts (optional) -->
+
+    <!-- Declares that the app uses telephony features -->
+    <uses-feature android:name="android.hardware.telephony" android:required="true"/>
+
+    <application android:name="${applicationName}" android:enableOnBackInvokedCallback="true" android:icon="@mipmap/ic_launcher" android:label="SMS Text App" android:requestLegacyExternalStorage="true" android:usesCleartextTraffic="true"> <!-- NEW: For Android 13+ predictive back gesture -->
+
+        <!-- Main Activity -->
+        <activity android:name="io.flutter.embedding.android.FlutterFragmentActivity" android:configChanges="orientation|keyboardHidden|keyboard|screenSize|smallestScreenSize|locale|layoutDirection|fontScale|screenLayout|density|uiMode" android:exported="true" android:hardwareAccelerated="true" android:launchMode="singleTop" android:theme="@style/LaunchTheme" android:windowSoftInputMode="adjustResize">
+            <meta-data android:name="io.flutter.embedding.android.NormalTheme" android:resource="@style/NormalTheme"/>
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity>
+        <!-- Flutter Embedding Support -->
+        <meta-data android:name="flutterEmbedding" android:value="2"/>
+
+        <!-- another_telephony's required receiver and service for background SMS -->
+        <!-- These are critical for another_telephony to receive SMS in the background -->
+        <receiver android:name="com.shounakmulay.telephony.sms.IncomingSmsReceiver" android:exported="true" android:permission="android.permission.BROADCAST_SMS">
+            <intent-filter>
+                <action android:name="android.provider.Telephony.SMS_RECEIVED"/>
+            </intent-filter>
+        </receiver>
+
+        <service android:name="com.shounakmulay.telephony.sms.SmsService" android:exported="false" android:permission="android.permission.BIND_JOB_SERVICE"/>
+
+        <!-- YOUR CUSTOM FOREGROUND SERVICE for persistent background operation -->
+        <!-- This service keeps your app process alive, allowing another_telephony's background handler to run reliably. -->
+        <service android:name=".SmsForwardingService" android:enabled="true" android:exported="false" android:foregroundServiceType="dataSync"/>
+
+    </application>
+
+    <!-- Queries for Android 11+ package visibility -->
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.PROCESS_TEXT"/>
+            <data android:mimeType="text/plain"/>
+        </intent>
+        <!-- Add other queries if your app interacts with specific packages, e.g., default SMS app -->
+        <intent>
+            <action android:name="android.intent.action.SENDTO"/>
+            <data android:scheme="smsto"/>
+        </intent>
+    </queries>
+
+</manifest>
